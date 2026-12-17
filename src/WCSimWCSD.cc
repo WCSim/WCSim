@@ -234,8 +234,10 @@ G4bool WCSimWCSD::ProcessHits(G4Step* aStep, G4TouchableHistory*)
        hitsCollection = (WCSimWCHitsCollection*)(HCofEvent->GetHC(collectionID));
 
        // mark the track as having produced a hit
-       if(!trackinfo)
+       if (!trackinfo) {
            trackinfo = new WCSimTrackInformation();
+           aStep->GetTrack()->SetUserInformation(trackinfo);
+       }
        trackinfo->SetProducesHit(true);
 
        // If this tube hasn't been hit add it to the collection
@@ -403,8 +405,10 @@ G4bool WCSimWCSD::ProcessHits_boundary(G4Step* aStep, G4TouchableHistory*)
       hitsCollection = (WCSimWCHitsCollection*)(HCofEvent->GetHC(collectionID));
 
       // mark the track as having produced a hit
-      if(!trackinfo)
+      if (!trackinfo) {
           trackinfo = new WCSimTrackInformation();
+          aStep->GetTrack()->SetUserInformation(trackinfo);
+      }
       trackinfo->SetProducesHit(true);
 
       // If this tube hasn't been hit add it to the collection
