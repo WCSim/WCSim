@@ -1,6 +1,5 @@
 #include "WCSimPrimaryGeneratorAction.hh"
 
-
 #ifdef WCSIM_HEPMC3_ENABLED
 #include "HepMC3/FourVector.h"
 #include "HepMC3/GenParticle.h"
@@ -1746,8 +1745,8 @@ NuHepMC3Reader: [INFO] Particle ID: "
       }
     #else
         std::cerr << "[WARNING] : HepMC3 events requested, but interface not compiled." << std::endl;
-        std::cerr << "          : Use -DWCSISM_HEPMC3_ENABLED=ON at compile time." << std::endl;
-    #endif // WCSISM_HEPMC3_ENABLED
+        std::cerr << "          : Use -DWCSIM_HEPMC3_ENABLED=ON at compile time." << std::endl;
+    #endif // WCSIM_HEPMC3_ENABLED
     }
 }
 
