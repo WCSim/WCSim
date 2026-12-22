@@ -16,6 +16,7 @@
 
 // for sort, find, count_if
 #include <algorithm>
+#include <utility>
 //for less_equal, bind2nd,...
 #include <functional>
 
@@ -187,74 +188,46 @@ public:
 
 
   void SortDigiMapsByHitTime() {
-    int i, j;
+    // Stable sort of the hits of this PMT by time. Replaces an insertion sort that was O(n^2) in the number
+    // of photon hits on the PMT: on very bright events (TeV muons, ~1e5 photons on one PMT) it ran for days.
+    // Same order as before (equal times keep their input order), so the output is unchanged.
+    // Like the insertion sort, it assumes the maps hold keys 0..n-1; fDigiComp is sorted only when it has
+    // as many entries as time (it is empty for photon hits).
+    const int n = (int) time.size();
+    if (n < 2) return;
+    std::vector<double> t(n);
+    std::vector<int> perm(n);
+    for (int k = 0; k < n; ++k) { t[k] = time.at(k); perm[k] = k; }
+    std::stable_sort(perm.begin(), perm.end(), [&t](int a, int b) { return t[a] < t[b]; });
+    bool already_sorted = true;
+    for (int k = 0; k < n && already_sorted; ++k) already_sorted = (perm[k] == k);
+    if (already_sorted) return;
+    PermuteMap(time, perm);
+    PermuteMap(time_presmear, perm);
+    PermuteMap(pe, perm);
+    if (fDigiComp.size() == time.size()) PermuteMap(fDigiComp, perm);
+    PermuteMap(trackID, perm);
+    PermuteMap(parentSavedTrackID, perm);
+    PermuteMap(photonStartTime, perm);
+    PermuteMap(photonStartEnergy, perm);
+    PermuteMap(photonEndEnergy, perm);
+    PermuteMap(photonStartPos, perm);
+    PermuteMap(photonEndPos, perm);
+    PermuteMap(photonStartDir, perm);
+    PermuteMap(photonEndDir, perm);
+    PermuteMap(photonCreatorProcess, perm);
+  }
 
-    double index_time,index_timepresmear,index_pe;
-    int index_trackID;
-    int index_parentSavedTrackID;
-    std::vector<int> index_digicomp;
-    float index_photonstarttime;
-    float index_photonstartenergy;
-    float index_photonendenergy;
-    G4ThreeVector index_photonstartpos;
-    G4ThreeVector index_photonendpos;
-    G4ThreeVector index_photonstartdir;
-    G4ThreeVector index_photonenddir;
-    ProcessType_t      index_photoncreatorprocess;
-    bool sort_digi_compositions = (fDigiComp.size()==time.size());
-    // SortDigiMapsByHitTime is called by WCSimWCDigitizerSKI::DigitizeHits to sort the WCRawPMTSignalCollection.
-    // Each entry in WCRawPMTSignalCollection represents the set of photon hits on a PMT.
-    // Since a photon hit has no "composition", fDigiComp is empty at this time and needn't be sorted.
-    // for generality, sort if the digi composition map has the same size as other maps
-
-    for (i = 1; i < (int) time.size(); ++i)
-      {
-        index_time         = time.at(i);
-        index_timepresmear = time_presmear.at(i);
-        index_pe           = pe.at(i);
-        if(sort_digi_compositions) index_digicomp = fDigiComp.at(i);
-        index_trackID              = trackID.at(i);
-        index_parentSavedTrackID   = parentSavedTrackID.at(i);
-        index_photonstarttime      = photonStartTime[i];
-        index_photonstartenergy    = photonStartEnergy[i];
-        index_photonendenergy      = photonEndEnergy[i];
-        index_photonstartpos       = photonStartPos[i];
-        index_photonendpos         = photonEndPos[i];
-        index_photonstartdir       = photonStartDir[i];
-        index_photonenddir         = photonEndDir[i];
-        index_photoncreatorprocess = photonCreatorProcess[i];
-        for (j = i; j > 0 && time.at(j-1) > index_time; j--) {
-          time.at(j) = time.at(j-1);
-          time_presmear.at(j) = time_presmear.at(j-1);
-          pe.at(j) = pe.at(j-1);
-          if(sort_digi_compositions) fDigiComp.at(j) = fDigiComp.at(j-1);
-          trackID.at(j) = trackID.at(j-1);
-          parentSavedTrackID.at(j) = parentSavedTrackID.at(j-1);
-          photonStartTime.at(j) = photonStartTime.at(j-1);
-          photonStartEnergy.at(j) = photonStartEnergy.at(j-1);
-          photonEndEnergy.at(j) = photonEndEnergy.at(j-1);
-          photonStartPos.at(j) = photonStartPos.at(j-1);
-          photonEndPos.at(j) = photonEndPos.at(j-1);
-          photonStartDir.at(j) = photonStartDir.at(j-1);
-          photonEndDir.at(j) = photonEndDir.at(j-1);
-          photonCreatorProcess.at(j) = photonCreatorProcess.at(j-1);
-          //G4cout <<"swapping "<<time.at(j-1)<<" "<<index_time<<G4endl;
-        }
-        time.at(j) = index_time;
-        time_presmear.at(j) = index_timepresmear;
-        pe.at(j) = index_pe;
-        if(sort_digi_compositions) fDigiComp.at(j) = index_digicomp;
-        trackID.at(j) = index_trackID;
-        parentSavedTrackID.at(j) = index_parentSavedTrackID;
-        photonStartTime.at(j) = index_photonstarttime;
-        photonStartEnergy.at(j) = index_photonstartenergy;
-        photonEndEnergy.at(j) = index_photonendenergy;
-        photonStartPos.at(j) = index_photonstartpos;
-        photonEndPos.at(j) = index_photonendpos;
-        photonStartDir.at(j) = index_photonstartdir;
-        photonEndDir.at(j) = index_photonenddir;
-        photonCreatorProcess.at(j) = index_photoncreatorprocess;
+  // m[k] = old m[perm[k]] for k = 0..n-1; a missing key gives a default value, as operator[] did before
+  template <typename T>
+  static void PermuteMap(std::map<int, T> &m, const std::vector<int> &perm) {
+    const int n = (int) perm.size();
+    std::vector<T> v(n);
+    for (int k = 0; k < n; ++k) {
+      typename std::map<int, T>::iterator it = m.find(perm[k]);
+      if (it != m.end()) v[k] = it->second;
     }
+    for (int k = 0; k < n; ++k) m[k] = std::move(v[k]);
   }
   
   void insertionSort(int a[], int array_size)
