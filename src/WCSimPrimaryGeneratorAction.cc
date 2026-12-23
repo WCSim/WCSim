@@ -1772,8 +1772,8 @@ void WCSimPrimaryGeneratorAction::GeneratePrimaries(G4Event* anEvent)
         }
 #else
         std::cerr << "[WARNING] : HepMC3 events requested, but interface not compiled." << std::endl;
-        std::cerr << "          : Use -DWCSISM_HEPMC3_ENABLED=ON at compile time." << std::endl;
-#endif // WCSISM_HEPMC3_ENABLED
+        std::cerr << "          : Use -DWCSIM_HEPMC3_ENABLED=ON at compile time." << std::endl;
+#endif // WCSIM_HEPMC3_ENABLED
     }
 }
 
